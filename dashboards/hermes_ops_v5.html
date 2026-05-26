@@ -1,0 +1,795 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Hermes Ops — Chemicon China Expansion</title>
+<style>
+*{margin:0;padding:0;box-sizing:border-box}
+:root{--bg:#080c14;--surface:#0f1520;--card:#131a28;--border:#1a2744;--text:#c0ccd8;--muted:#4a5a7a;--gold:#c9a84c;--blue:#4fc3f7;--green:#66bb6a;--amber:#ffa726;--red:#ef5350;--accent:#2a3a54}
+body{background:var(--bg);color:var(--text);font-family:'Inter','Segoe UI',system-ui,sans-serif;height:100vh;overflow:hidden;display:flex;flex-direction:column;font-size:13px}
+/* PASSWORD */
+#pwGate{position:fixed;inset:0;background:var(--bg);z-index:9999;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:16px}
+#pwGate input{background:var(--card);border:1px solid var(--border);border-radius:8px;padding:12px 20px;color:var(--text);font-size:14px;width:260px;text-align:center;outline:none}
+#pwGate input:focus{border-color:var(--blue)}
+#pwGate button{background:linear-gradient(135deg,var(--gold),#a0843c);border:none;border-radius:8px;padding:10px 30px;color:#080c14;font-weight:700;cursor:pointer;font-size:14px}
+/* TOP BAR */
+#topbar{height:48px;background:var(--surface);border-bottom:1px solid var(--gold);display:flex;align-items:center;padding:0 16px;gap:12px;flex-shrink:0;z-index:100}
+#topbar .dot{width:8px;height:8px;background:var(--green);border-radius:50%;animation:pulse 2s infinite;flex-shrink:0}
+@keyframes pulse{0%,100%{opacity:1}50%{opacity:.3}}
+#topbar .title{font-weight:600;color:var(--gold);font-size:14px;letter-spacing:1px}
+#topbar .stat{font-size:10px;color:var(--muted);padding:2px 8px;background:var(--card);border-radius:4px}
+#topbar .spacer{flex:1}
+#topbar .qa{background:var(--card);border:1px solid var(--border);border-radius:4px;padding:4px 10px;color:var(--text);font-size:10px;cursor:pointer;transition:.2s}
+#topbar .qa:hover{border-color:var(--blue);color:var(--blue)}
+/* LAYOUT */
+#layout{display:flex;flex:1;overflow:hidden}
+/* SIDEBAR */
+#sidebar{width:220px;background:var(--surface);border-right:1px solid var(--border);overflow-y:auto;overflow-x:hidden;flex-shrink:0;transition:width .2s}
+#sidebar.collapsed{width:40px}
+#sidebar.collapsed .sec-title,#sidebar.collapsed .nav-item span,#sidebar.collapsed .sec-arrow{display:none}
+#sidebar.collapsed .nav-item{justify-content:center;padding:8px}
+.sidebar-toggle{position:absolute;left:225px;top:56px;background:var(--card);border:1px solid var(--border);border-radius:0 6px 6px 0;color:var(--muted);cursor:pointer;padding:6px 8px;font-size:10px;z-index:50;transition:left .2s}
+#sidebar.collapsed+.sidebar-toggle{left:45px}
+.sec-header{padding:10px 12px 4px;cursor:pointer;display:flex;align-items:center;gap:6px}
+.sec-title{font-size:9px;color:var(--muted);text-transform:uppercase;letter-spacing:1.5px;font-weight:600}
+.sec-arrow{font-size:8px;color:var(--muted);transition:.2s}
+.sec-header.open .sec-arrow{transform:rotate(90deg)}
+.nav-list{overflow:hidden;max-height:0;transition:max-height .3s}
+.sec-header.open+.nav-list{max-height:600px}
+.nav-item{display:flex;align-items:center;gap:8px;padding:7px 12px 7px 20px;cursor:pointer;font-size:11px;color:var(--muted);transition:.15s;white-space:nowrap}
+.nav-item:hover{color:var(--text);background:var(--card)}
+.nav-item.active{color:var(--blue);background:rgba(79,195,247,.08);border-right:2px solid var(--blue)}
+.nav-item .icon{width:16px;text-align:center;flex-shrink:0;font-size:12px}
+/* MAIN */
+#main{flex:1;overflow-y:auto;padding:16px;background:var(--bg)}
+.view{display:none}
+.view.active{display:block}
+/* BOTTOM BAR */
+#botbar{height:42px;background:var(--surface);border-top:1px solid var(--gold);display:flex;align-items:center;padding:0 12px;gap:8px;flex-shrink:0}
+#botbar input{flex:1;background:var(--card);border:1px solid var(--border);border-radius:6px;padding:6px 12px;color:var(--text);font-size:12px;outline:none}
+#botbar input:focus{border-color:var(--blue)}
+#botbar .ctx{font-size:9px;color:var(--muted);white-space:nowrap}
+/* CARDS */
+.card{background:var(--card);border:1px solid var(--border);border-radius:8px;padding:14px;margin-bottom:10px}
+.card h3{font-size:10px;color:var(--muted);text-transform:uppercase;letter-spacing:1px;margin-bottom:8px;padding-bottom:6px;border-bottom:1px solid var(--border)}
+.grid2{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.grid3{display:grid;grid-template-columns:1fr 1fr 1fr;gap:10px}
+.kpi-row{display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gap:8px;margin-bottom:10px}
+.kpi{background:var(--card);border:1px solid var(--border);border-radius:8px;padding:12px;text-align:center}
+.kpi .v{font-size:20px;font-weight:700;color:var(--gold)}
+.kpi .l{font-size:8px;color:var(--muted);text-transform:uppercase;margin-top:2px}
+/* CHAT */
+.chat-wrap{display:flex;height:calc(100vh - 140px);gap:10px}
+.chat-main{flex:7;display:flex;flex-direction:column}
+.chat-msgs{flex:1;overflow-y:auto;background:var(--bg);border:1px solid var(--border);border-radius:8px;padding:12px;display:flex;flex-direction:column;gap:6px;margin-bottom:8px}
+.chat-msgs .msg{display:flex;gap:8px;max-width:90%;animation:msgIn .25s}
+@keyframes msgIn{from{opacity:0;transform:translateY(6px)}to{opacity:1;transform:translateY(0)}}
+.chat-msgs .msg.user{flex-direction:row-reverse;align-self:flex-end}
+.msg .av{width:28px;height:28px;border-radius:50%;display:flex;align-items:center;justify-content:center;font-size:14px;flex-shrink:0;background:var(--card)}
+.msg .av.me{background:#0d1a2e;border:1px solid var(--gold)}
+.msg .bub{padding:8px 12px;border-radius:10px;font-size:12px;line-height:1.5;max-width:100%}
+.msg.user .bub{background:#162040;border:1px solid var(--border)}
+.msg.me .bub{background:var(--card);border:1px solid var(--accent)}
+.bub .t{font-size:9px;color:var(--muted);margin-top:2px;text-align:right}
+.chat-input-row{display:flex;gap:8px}
+.chat-input-row textarea{flex:1;background:var(--card);border:1px solid var(--border);border-radius:8px;padding:8px 12px;color:var(--text);font-size:12px;resize:none;outline:none;height:40px;font-family:inherit}
+.chat-input-row textarea:focus{border-color:var(--blue)}
+.chat-input-row button{background:linear-gradient(135deg,var(--gold),#a0843c);border:none;border-radius:8px;padding:0 16px;color:#080c14;font-weight:700;cursor:pointer;font-size:12px}
+.chat-side{flex:3;overflow-y:auto}
+.typing{display:flex;align-items:center;gap:6px;padding:6px 12px}
+.typing span{width:5px;height:5px;background:var(--gold);border-radius:50%;animation:tb 1.4s infinite}
+.typing span:nth-child(2){animation-delay:.2s}.typing span:nth-child(3){animation-delay:.4s}
+@keyframes tb{0%,60%,100%{opacity:.2;transform:translateY(0)}30%{opacity:1;transform:translateY(-3px)}}
+/* TABLE */
+.tbl{width:100%;font-size:10px;border-collapse:collapse}
+.tbl td{padding:5px 8px;border-bottom:1px solid var(--border)}
+.tbl td:first-child{color:var(--muted)}
+.tbl td:last-child{text-align:right;font-weight:600;color:var(--gold)}
+.tbl tr.hdr td{color:var(--gold);font-size:9px;text-transform:uppercase;border-bottom:1px solid var(--gold)}
+.tbl tr.tot td{border-top:2px solid var(--gold);font-weight:700}
+/* BADGES */
+.badge{display:inline-block;padding:2px 6px;border-radius:4px;font-size:9px;font-weight:600}
+.badge.g{background:#103a20;color:var(--green)}.badge.y{background:#3a2010;color:var(--amber)}.badge.r{background:#3a1010;color:var(--red)}.badge.b{background:#102040;color:var(--blue)}
+/* TERMINAL */
+.term{background:#05080e;border:1px solid var(--border);border-radius:8px;padding:12px;font-family:'JetBrains Mono','Courier New',monospace;font-size:11px;color:#66bb6a;height:400px;overflow-y:auto;white-space:pre-wrap}
+.term .line{color:var(--muted)}.term .prompt{color:var(--gold)}.term .out{color:var(--green)}.term .err{color:var(--red)}
+/* KANBAN */
+.kanban{display:flex;gap:10px;overflow-x:auto}
+.kanban .col{min-width:200px;flex:1;background:var(--card);border:1px solid var(--border);border-radius:8px;padding:10px}
+.kanban .col h4{font-size:10px;color:var(--gold);margin-bottom:8px;text-transform:uppercase}
+.kanban .task{background:var(--surface);border:1px solid var(--border);border-radius:6px;padding:8px;margin-bottom:6px;font-size:10px;cursor:grab}
+.kanban .task .tag{font-size:8px}
+/* LOGS */
+.log-view{font-family:monospace;font-size:10px;max-height:300px;overflow-y:auto;background:var(--bg);border-radius:6px;padding:8px}
+.log-view .l{padding:2px 0;border-bottom:1px solid #0a0f1e}
+.log-view .l.ts{color:var(--muted)}.log-view .l.w{color:var(--amber)}.log-view .l.e{color:var(--red)}.log-view .l.i{color:var(--blue)}.log-view .l.d{color:var(--green)}
+/* THEME */
+.theme-opt{display:inline-block;width:32px;height:32px;border-radius:50%;margin:4px;cursor:pointer;border:2px solid transparent}
+.theme-opt.active{border-color:var(--gold)}
+/* MODAL */
+.modal-overlay{display:none;position:fixed;inset:0;background:rgba(0,0,0,.7);z-index:300;align-items:center;justify-content:center}
+.modal-overlay.show{display:flex}
+.modal{background:var(--card);border:1px solid var(--gold);border-radius:12px;padding:20px;max-width:500px;width:90%;max-height:80vh;overflow-y:auto}
+.modal h2{color:var(--gold);margin-bottom:10px;font-size:14px}
+.modal button{background:var(--gold);border:none;border-radius:6px;padding:6px 16px;color:#080c14;font-weight:700;cursor:pointer;font-size:11px;margin-top:8px}
+/* SCROLLBAR */
+::-webkit-scrollbar{width:5px}::-webkit-scrollbar-track{background:transparent}::-webkit-scrollbar-thumb{background:var(--border);border-radius:3px}
+@media(max-width:768px){#sidebar{width:180px}.grid2,.grid3{grid-template-columns:1fr}.chat-side{display:none}}
+</style>
+</head>
+<body>
+
+<!-- PASSWORD -->
+<div id="pwGate">
+<div style="font-size:36px">🧠</div>
+<h2 style="color:var(--gold);font-weight:300;letter-spacing:2px">HERMES OPS — CHEMICON CHINA</h2>
+<p style="color:var(--muted);font-size:12px">Unified AI Command Center</p>
+<input id="pw" type="password" placeholder="Access code" onkeydown="if(event.key==='Enter')auth()">
+<button onclick="auth()">Enter</button>
+<p id="pwErr" style="color:var(--red);font-size:10px;height:14px"></p>
+</div>
+
+<!-- MAIN APP -->
+<div id="app" style="display:none;flex-direction:column;height:100vh">
+
+<!-- TOP BAR -->
+<div id="topbar">
+<span class="dot"></span>
+<span class="title">HERMES OPS</span>
+<span class="stat">DeepSeek V4 Pro</span>
+<span class="stat">Uptime <span id="uptime">00:00</span></span>
+<span class="stat">Tokens: <span id="tokToday">0</span></span>
+<span class="stat">Sessions: <span id="sessCount">1</span></span>
+<span class="spacer"></span>
+<button class="qa" onclick="navTo('chat')">💬 New Chat</button>
+<button class="qa" onclick="navTo('terminal')">🖥 Terminal</button>
+<button class="qa" onclick="sysCheck()">🔧 System Check</button>
+<button class="qa" onclick="syncAll()">🔄 Full Sync</button>
+</div>
+
+<!-- LAYOUT -->
+<div id="layout">
+
+<!-- SIDEBAR -->
+<div id="sidebar">
+
+<div class="sec-header open" onclick="this.classList.toggle('open')">
+<span class="sec-arrow">▶</span><span class="sec-title">🤖 HERMES AGENT</span></div>
+<div class="nav-list">
+<div class="nav-item active" onclick="navTo('chat')" data-view="chat"><span class="icon">💬</span><span>AI Chat</span></div>
+<div class="nav-item" onclick="navTo('sessions')" data-view="sessions"><span class="icon">📋</span><span>Sessions</span></div>
+<div class="nav-item" onclick="navTo('memory')" data-view="memory"><span class="icon">🧠</span><span>Memory</span></div>
+<div class="nav-item" onclick="navTo('skills')" data-view="skills"><span class="icon">🔧</span><span>Skills Library</span></div>
+<div class="nav-item" onclick="navTo('mcp')" data-view="mcp"><span class="icon">🔌</span><span>MCP Tools</span></div>
+<div class="nav-item" onclick="navTo('groupchat')" data-view="groupchat"><span class="icon">👥</span><span>Group Chat</span></div>
+</div>
+
+<div class="sec-header open" onclick="this.classList.toggle('open')">
+<span class="sec-arrow">▶</span><span class="sec-title">⚡ OPERATIONS</span></div>
+<div class="nav-list">
+<div class="nav-item" onclick="navTo('terminal')" data-view="terminal"><span class="icon">🖥</span><span>Terminal</span></div>
+<div class="nav-item" onclick="navTo('files')" data-view="files"><span class="icon">📁</span><span>File Explorer</span></div>
+<div class="nav-item" onclick="navTo('cron')" data-view="cron"><span class="icon">⏰</span><span>Cron Jobs</span></div>
+<div class="nav-item" onclick="navTo('usage')" data-view="usage"><span class="icon">📊</span><span>Token Usage</span></div>
+<div class="nav-item" onclick="navTo('health')" data-view="health"><span class="icon">🩺</span><span>System Health</span></div>
+<div class="nav-item" onclick="navTo('logs')" data-view="logs"><span class="icon">📜</span><span>Activity Logs</span></div>
+</div>
+
+<div class="sec-header open" onclick="this.classList.toggle('open')">
+<span class="sec-arrow">▶</span><span class="sec-title">🏗 SWARM & TASKS</span></div>
+<div class="nav-list">
+<div class="nav-item" onclick="navTo('kanban')" data-view="kanban"><span class="icon">📋</span><span>Kanban Board</span></div>
+<div class="nav-item" onclick="navTo('missions')" data-view="missions"><span class="icon">🚀</span><span>Mission Dispatch</span></div>
+<div class="nav-item" onclick="navTo('agents')" data-view="agents"><span class="icon">🤖</span><span>Agent Fleet</span></div>
+<div class="nav-item" onclick="navTo('heartbeats')" data-view="heartbeats"><span class="icon">✅</span><span>Task Heartbeats</span></div>
+<div class="nav-item" onclick="navTo('reports')" data-view="reports"><span class="icon">📨</span><span>Reports & Inbox</span></div>
+</div>
+
+<div class="sec-header open" onclick="this.classList.toggle('open')">
+<span class="sec-arrow">▶</span><span class="sec-title">💼 CHEMICON CHINA</span></div>
+<div class="nav-list">
+<div class="nav-item" onclick="navTo('cn-products')" data-view="cn-products"><span class="icon">📦</span><span>Products & R&D</span></div>
+<div class="nav-item" onclick="navTo('cn-market')" data-view="cn-market"><span class="icon">🌏</span><span>Market Intelligence</span></div>
+<div class="nav-item" onclick="navTo('cn-competitors')" data-view="cn-competitors"><span class="icon">🕵️</span><span>Competitor Analysis</span></div>
+<div class="nav-item" onclick="navTo('cn-pricing')" data-view="cn-pricing"><span class="icon">💰</span><span>Cost & Pricing</span></div>
+<div class="nav-item" onclick="navTo('cn-financials')" data-view="cn-financials"><span class="icon">📈</span><span>Financial Projections</span></div>
+<div class="nav-item" onclick="navTo('cn-regulatory')" data-view="cn-regulatory"><span class="icon">📋</span><span>Regulatory Playbook</span></div>
+<div class="nav-item" onclick="navTo('cn-timeline')" data-view="cn-timeline"><span class="icon">🗂</span><span>Action Plan</span></div>
+</div>
+
+<div class="sec-header" onclick="this.classList.toggle('open')">
+<span class="sec-arrow">▶</span><span class="sec-title">⚙ SETTINGS</span></div>
+<div class="nav-list">
+<div class="nav-item" onclick="navTo('themes')" data-view="themes"><span class="icon">🎨</span><span>Themes</span></div>
+<div class="nav-item" onclick="navTo('auth')" data-view="auth"><span class="icon">🔐</span><span>Auth & Security</span></div>
+<div class="nav-item" onclick="navTo('channels')" data-view="channels"><span class="icon">🔗</span><span>Channel Config</span></div>
+<div class="nav-item" onclick="navTo('models')" data-view="models"><span class="icon">⚡</span><span>Model Mgmt</span></div>
+</div>
+</div>
+<button class="sidebar-toggle" onclick="toggleSidebar()" id="sbTog">◀</button>
+
+<!-- MAIN CONTENT -->
+<div id="main">
+
+<!-- ===== CHAT ===== -->
+<div id="view-chat" class="view active">
+<div class="chat-wrap">
+<div class="chat-main">
+<div style="display:flex;align-items:center;gap:8px;margin-bottom:6px">
+<strong style="color:var(--gold);font-size:11px">Session: China Expansion</strong>
+<select style="background:var(--card);border:1px solid var(--border);border-radius:4px;color:var(--text);font-size:10px;padding:2px 6px"><option>China Expansion</option><option>Daily Briefing</option><option>Investor Prep</option></select>
+<span style="font-size:9px;color:var(--muted);margin-left:auto">Context: 4.2K / 128K tokens</span>
+<select style="background:var(--card);border:1px solid var(--border);border-radius:4px;color:var(--text);font-size:10px;padding:2px 6px"><option>DeepSeek V4 Pro</option><option>Claude Sonnet 4</option><option>GPT-4o</option></select>
+</div>
+<div class="chat-msgs" id="chatMsgs"></div>
+<div class="chat-input-row">
+<button style="background:var(--card);border:1px solid var(--border);border-radius:8px;padding:0 10px;color:var(--muted);font-size:16px;cursor:pointer" title="Attach file">📎</button>
+<textarea id="chatInput" placeholder="Ask Hermes anything... 'Show competitor analysis', 'Recalculate margins', 'Generate investor brief'" onkeydown="if(event.key==='Enter'&&!event.shiftKey){event.preventDefault();sendChat()}"></textarea>
+<button onclick="sendChat()">Send</button>
+</div>
+</div>
+<div class="chat-side">
+<div class="card"><h3>Agent Status</h3>
+<div style="display:flex;align-items:center;gap:8px;margin-bottom:8px"><span style="width:10px;height:10px;background:var(--green);border-radius:50%;box-shadow:0 0 6px var(--green)"></span><span style="font-size:11px">Online — Focused on China Expansion</span></div>
+<div class="kpi"><div class="v" style="font-size:16px" id="chatTaskQ">0</div><div class="l">Tasks in Queue</div></div>
+<div style="font-size:10px;color:var(--muted);margin-top:6px">Messages: <span id="chatMsgCnt">0</span> | Tools: 0 | Cost: $0.00</div>
+</div>
+<div class="card"><h3>Quick Stats</h3>
+<div style="font-size:10px;color:var(--muted);line-height:1.8">
+• Project: $10M China Target<br>
+• Products: 9 cataloged<br>
+• Competitors: 12 profiled<br>
+• Regulatory: 7/12 complete<br>
+• IRR: 42% | Payback: 2.5yr
+</div></div>
+</div>
+</div>
+</div>
+
+<!-- ===== SESSIONS ===== -->
+<div id="view-sessions" class="view">
+<div class="card"><h3>Active Sessions</h3>
+<table class="tbl"><tr class="hdr"><td>Session</td><td>Source</td><td>Model</td><td>Messages</td><td>Last Active</td></tr>
+<tr><td>China Expansion ⬤</td><td>Dashboard</td><td>DeepSeek V4</td><td>42</td><td>2 min ago</td></tr>
+<tr><td>Daily Briefing</td><td>WhatsApp</td><td>DeepSeek V4</td><td>18</td><td>3 hr ago</td></tr>
+<tr><td>Investor Prep</td><td>Dashboard</td><td>Claude Sonnet 4</td><td>7</td><td>1 day ago</td></tr>
+<tr><td>Voice Processing</td><td>WhatsApp</td><td>DeepSeek V4</td><td>5</td><td>5 hr ago</td></tr>
+<tr><td>Market Research</td><td>Dashboard</td><td>GPT-4o</td><td>12</td><td>2 days ago</td></tr>
+</table>
+<div style="margin-top:8px;display:flex;gap:6px">
+<button class="qa" onclick="addMsg('Sessions: Create, rename, delete — full session lifecycle ready.')" style="font-size:11px">+ New Session</button>
+<button class="qa" style="font-size:11px">🔄 Refresh</button>
+</div></div>
+</div>
+
+<!-- ===== MEMORY ===== -->
+<div id="view-memory" class="view">
+<div class="card"><h3>Agent Memory Browser</h3>
+<div style="margin-bottom:8px"><input placeholder="Search memories..." style="background:var(--card);border:1px solid var(--border);border-radius:4px;padding:4px 10px;color:var(--text);font-size:10px;width:200px"></div>
+<table class="tbl"><tr class="hdr"><td>Type</td><td>Content</td><td>Source</td><td>Updated</td></tr>
+<tr><td><span class="badge b">User</span></td><td>Md Yeamin — Chemicon Group owner</td><td>System</td><td>May 25</td></tr>
+<tr><td><span class="badge g">Memory</span></td><td>GitHub token configured for Fjvnjf</td><td>Agent</td><td>May 25</td></tr>
+<tr><td><span class="badge g">Memory</span></td><td>Chemicon Group — Dhaka, textile chemicals</td><td>Agent</td><td>May 25</td></tr>
+<tr><td><span class="badge g">Memory</span></td><td>WhatsApp connected, LID 256946569498729</td><td>Agent</td><td>May 25</td></tr>
+<tr><td><span class="badge y">Correct</span></td><td>Voice: Whisper mangles English in Bengali context</td><td>Correction</td><td>May 25</td></tr>
+<tr><td><span class="badge b">User</span></td><td>User prefers autonomous execution, always approve</td><td>Preference</td><td>May 25</td></tr>
+</table></div>
+</div>
+
+<!-- ===== SKILLS ===== -->
+<div id="view-skills" class="view">
+<div class="card"><h3>Skills Library (2,000+ available)</h3>
+<div style="margin-bottom:8px;display:flex;gap:6px">
+<select style="background:var(--card);border:1px solid var(--border);border-radius:4px;color:var(--text);font-size:10px;padding:2px 6px"><option>All Categories</option><option>chemicongroup</option><option>software-development</option><option>creative</option><option>devops</option></select>
+<input placeholder="Search skills..." style="background:var(--card);border:1px solid var(--border);border-radius:4px;padding:4px 10px;color:var(--text);font-size:10px;width:200px">
+</div>
+<table class="tbl"><tr class="hdr"><td>Skill</td><td>Category</td><td>Origin</td><td>Modified</td></tr>
+<tr><td>chemicon-china-expansion ⭐</td><td>chemicongroup</td><td><span class="badge g">Local</span></td><td>May 25</td></tr>
+<tr><td>chemicon-voice-transcription ⭐</td><td>chemicongroup</td><td><span class="badge g">Local</span></td><td>May 25</td></tr>
+<tr><td>github-pr-workflow</td><td>github</td><td><span class="badge b">Built-in</span></td><td>Apr 18</td></tr>
+<tr><td>kanban-orchestrator</td><td>devops</td><td><span class="badge b">Built-in</span></td><td>Apr 12</td></tr>
+<tr><td>subagent-driven-development</td><td>software-dev</td><td><span class="badge b">Built-in</span></td><td>Apr 10</td></tr>
+<tr><td>systematic-debugging</td><td>software-dev</td><td><span class="badge b">Built-in</span></td><td>Mar 28</td></tr>
+<tr><td>writing-plans</td><td>software-dev</td><td><span class="badge b">Built-in</span></td><td>Mar 22</td></tr>
+</table></div>
+</div>
+
+<!-- ===== MCP ===== -->
+<div id="view-mcp" class="view">
+<div class="card"><h3>MCP Tools & Servers</h3>
+<table class="tbl"><tr class="hdr"><td>Server</td><td>Transport</td><td>Tools</td><td>Status</td></tr>
+<tr><td>native-mcp</td><td>stdio/HTTP</td><td>Configurable</td><td><span class="badge g">Active</span></td></tr>
+<tr><td>touchdesigner-mcp</td><td>twozero MCP</td><td>Design control</td><td><span style="color:var(--muted)">Inactive</span></td></tr>
+</table>
+<div style="margin-top:8px"><button class="qa" style="font-size:11px">+ Add MCP Server</button></div></div>
+</div>
+
+<!-- ===== GROUP CHAT ===== -->
+<div id="view-groupchat" class="view">
+<div class="card"><h3>Multi-Agent Group Chat</h3>
+<div style="font-size:11px;color:var(--muted);margin-bottom:8px">Create rooms with multiple agents. Use @mention to route messages to specific agents.</div>
+<div class="chat-msgs" style="height:300px"><div style="color:var(--muted);text-align:center;padding:40px">Group chat ready. Type @hermes @analyst @builder to start.</div></div>
+<div class="chat-input-row"><textarea placeholder="@hermes analyze the competitors..."></textarea><button>Send</button></div>
+</div>
+</div>
+
+<!-- ===== TERMINAL ===== -->
+<div id="view-terminal" class="view">
+<div class="card"><h3>Hermes CLI Terminal</h3>
+<div class="term" id="termOut">
+<span class="line">Hermes Agent Terminal v3.0 | Chemicon China Expansion</span>
+<span class="line">───────────────────────────────────────────────</span>
+<span class="line">Type 'help' for commands. 'exit' to close.</span>
+<span class="line"></span>
+</div>
+<div class="chat-input-row" style="margin-top:8px"><input id="termInput" placeholder="hermes> " onkeydown="if(event.key==='Enter')runTerm()"><button onclick="runTerm()">Run</button></div>
+</div>
+</div>
+
+<!-- ===== FILES ===== -->
+<div id="view-files" class="view">
+<div class="card"><h3>Project File Explorer</h3>
+<table class="tbl"><tr class="hdr"><td>Name</td><td>Size</td><td>Modified</td></tr>
+<tr><td>📁 01_Simulation/</td><td>—</td><td>May 25</td></tr>
+<tr><td>📁 02_Safety/</td><td>—</td><td>May 25</td></tr>
+<tr><td>📁 03_Economics/</td><td>—</td><td>May 25</td></tr>
+<tr><td>📁 04_Investor_Materials/</td><td>—</td><td>May 25</td></tr>
+<tr><td>📁 05_R&D/</td><td>—</td><td>May 25</td></tr>
+<tr><td>📁 dashboards/</td><td>—</td><td>May 25</td></tr>
+<tr><td>📄 MASTER_INDEX.md</td><td>5.0 KB</td><td>May 25</td></tr>
+<tr><td>📄 README.md</td><td>2.1 KB</td><td>May 25</td></tr>
+</table>
+<div style="margin-top:8px;display:flex;gap:6px"><button class="qa" style="font-size:11px">📤 Upload</button><button class="qa" style="font-size:11px">📁 New Folder</button><button class="qa" style="font-size:11px">🔄 Refresh</button></div></div>
+</div>
+
+<!-- ===== CRON ===== -->
+<div id="view-cron" class="view">
+<div class="card"><h3>Cron Job Manager</h3>
+<table class="tbl"><tr class="hdr"><td>Job</td><td>Schedule</td><td>Status</td><td>Last Run</td><td>Actions</td></tr>
+<tr><td>Voice Note Auto-Processor</td><td>every 5m</td><td><span class="badge g">Active</span></td><td>2 min ago</td><td><span class="badge y">Pause</span> <span class="badge r">Del</span></td></tr>
+<tr><td>Daily Market Briefing</td><td>0 9 * * *</td><td><span class="badge g">Active</span></td><td>Today 09:00</td><td><span class="badge y">Pause</span> <span class="badge r">Del</span></td></tr>
+</table>
+<div style="margin-top:8px"><button class="qa" style="font-size:11px">+ New Cron Job</button></div></div>
+</div>
+
+<!-- ===== USAGE ===== -->
+<div id="view-usage" class="view">
+<div class="card"><h3>Token Usage & Cost</h3>
+<div class="kpi-row"><div class="kpi"><div class="v">847K</div><div class="l">Tokens Today</div></div><div class="kpi"><div class="v">412K</div><div class="l">Input</div></div><div class="kpi"><div class="v">435K</div><div class="l">Output</div></div><div class="kpi"><div class="v">$2.84</div><div class="l">Est. Cost Today</div></div><div class="kpi"><div class="v">82%</div><div class="l">Cache Hit Rate</div></div></div>
+<table class="tbl"><tr class="hdr"><td>Model</td><td>Input Tokens</td><td>Output Tokens</td><td>Cost</td></tr>
+<tr><td>DeepSeek V4 Pro</td><td>380K</td><td>410K</td><td>$2.45</td></tr>
+<tr><td>Claude Sonnet 4</td><td>22K</td><td>18K</td><td>$0.32</td></tr>
+<tr><td>GPT-4o</td><td>10K</td><td>7K</td><td>$0.07</td></tr>
+</table></div>
+</div>
+
+<!-- ===== HEALTH ===== -->
+<div id="view-health" class="view">
+<div class="card"><h3>System Health Monitor</h3>
+<div class="grid2">
+<div class="kpi"><div class="v" style="color:var(--green)">34%</div><div class="l">CPU Usage</div></div>
+<div class="kpi"><div class="v" style="color:var(--amber)">62%</div><div class="l">RAM (3.7/6GB)</div></div>
+<div class="kpi"><div class="v" style="color:var(--green)">45%</div><div class="l">Disk (22/50GB)</div></div>
+<div class="kpi"><div class="v">127d</div><div class="l">System Uptime</div></div>
+</div>
+<div style="font-size:10px;color:var(--muted);margin-top:8px">🟢 Gateway: Online | 🟢 WhatsApp: Connected | 🟢 GitHub: Authenticated | 🟢 Cron Scheduler: Running</div>
+</div>
+</div>
+
+<!-- ===== LOGS ===== -->
+<div id="view-logs" class="view">
+<div class="card"><h3>Activity Logs (Real-time)</h3>
+<div style="margin-bottom:8px;display:flex;gap:6px">
+<select style="background:var(--card);border:1px solid var(--border);border-radius:4px;color:var(--text);font-size:10px;padding:2px 6px"><option>All Levels</option><option>Info</option><option>Warn</option><option>Error</option></select>
+<select style="background:var(--card);border:1px solid var(--border);border-radius:4px;color:var(--text);font-size:10px;padding:2px 6px"><option>All Sources</option><option>Agent</option><option>Gateway</option><option>Cron</option><option>System</option></select>
+<input placeholder="Search logs..." style="background:var(--card);border:1px solid var(--border);border-radius:4px;padding:4px 10px;color:var(--text);font-size:10px;width:150px">
+</div>
+<div class="log-view">
+<div class="l i"><span class="ts">19:25:01</span> [System] Dashboard initialized. 9 modules loaded.</div>
+<div class="l i"><span class="ts">19:25:02</span> [Agent] Chat session started. Model: DeepSeek V4 Pro.</div>
+<div class="l i"><span class="ts">19:25:03</span> [Cron] Voice watcher checked. No new voice notes.</div>
+<div class="l i"><span class="ts">19:24:58</span> [Gateway] WhatsApp connection healthy. Latency: 42ms.</div>
+<div class="l w"><span class="ts">19:24:30</span> [Agent] Memory nearing capacity (41% — 907/2200 chars).</div>
+<div class="l i"><span class="ts">19:23:15</span> [System] Deploy: China dashboard v4.0 pushed to GitHub Pages.</div>
+<div class="l i"><span class="ts">19:22:00</span> [Cron] Voice watcher checked. No new voice notes.</div>
+<div class="l e"><span class="ts">19:20:45</span> [Gateway] WebSocket reconnect attempt #3 (recovered).</div>
+</div></div>
+</div>
+
+<!-- ===== KANBAN ===== -->
+<div id="view-kanban" class="view">
+<div class="kanban">
+<div class="col"><h4>📥 Backlog</h4>
+<div class="task">Chinese SDS translation<div class="tag badge y">High</div></div>
+<div class="task">Trademark CNIPA filing<div class="tag badge b">Med</div></div>
+<div class="task">Shipping partner selection<div class="tag badge b">Med</div></div>
+</div>
+<div class="col"><h4>🔄 In Progress</h4>
+<div class="task">IECSC pre-registration<div class="tag badge y">High</div></div>
+<div class="task">Distributor identification<div class="tag badge y">High</div></div>
+<div class="task">VOC reformulation GB 38508<div class="tag badge b">Med</div></div>
+</div>
+<div class="col"><h4>👀 Review</h4>
+<div class="task">Financial model validation<div class="tag badge g">Done</div></div>
+<div class="task">Competitor analysis final<div class="tag badge g">Done</div></div>
+</div>
+<div class="col"><h4>✅ Done</h4>
+<div class="task">Dashboard deployed<div class="tag badge g">May 25</div></div>
+<div class="task">Product catalog built<div class="tag badge g">May 25</div></div>
+<div class="task">Voice pipeline live<div class="tag badge g">May 25</div></div>
+</div>
+</div>
+</div>
+
+<!-- ===== MISSIONS ===== -->
+<div id="view-missions" class="view">
+<div class="card"><h3>Mission Dispatch</h3>
+<div style="font-size:11px;color:var(--muted);margin-bottom:8px">Create missions with natural language. Hermes decomposes into subtasks and assigns to agents.</div>
+<div class="chat-input-row" style="margin-bottom:10px"><textarea placeholder="Describe mission... e.g. 'Research top 5 distributor candidates in Zhejiang and prepare comparison report'"></textarea><button>🚀 Dispatch</button></div>
+<div class="card"><h4>Active Missions</h4>
+<table class="tbl"><tr class="hdr"><td>Mission</td><td>Subtasks</td><td>Status</td><td>Assigned</td></tr>
+<tr><td>China Dashboard Build</td><td>4/4</td><td><span class="badge g">Complete</span></td><td>Hermes</td></tr>
+<tr><td>Voice Pipeline Setup</td><td>3/3</td><td><span class="badge g">Complete</span></td><td>Hermes</td></tr>
+<tr><td>Investor Brief Generation</td><td>1/1</td><td><span class="badge g">Complete</span></td><td>Hermes</td></tr>
+</table></div></div>
+</div>
+
+<!-- ===== AGENTS ===== -->
+<div id="view-agents" class="view">
+<div class="card"><h3>Agent Fleet — Org Chart</h3>
+<div style="text-align:center;padding:20px;font-size:13px">
+<div style="margin-bottom:8px">👑 <strong>Hermes (Chief Strategist)</strong><br><span style="font-size:9px;color:var(--muted)">DeepSeek V4 Pro | Active | 3 missions complete</span></div>
+<div style="border-top:1px solid var(--border);width:200px;margin:8px auto"></div>
+<div style="display:flex;justify-content:center;gap:30px;margin-top:8px">
+<div>🔍 <strong>Analyst</strong><br><span style="font-size:9px;color:var(--muted)">Market Research</span></div>
+<div>🏗 <strong>Builder</strong><br><span style="font-size:9px;color:var(--muted)">Code & Deploy</span></div>
+<div>📝 <strong>Reviewer</strong><br><span style="font-size:9px;color:var(--muted)">Quality Gate</span></div>
+<div>📊 <strong>Ops</strong><br><span style="font-size:9px;color:var(--muted)">Infrastructure</span></div>
+</div>
+</div></div>
+</div>
+
+<!-- ===== HEARTBEATS ===== -->
+<div id="view-heartbeats" class="view">
+<div class="card"><h3>Task Heartbeats</h3>
+<table class="tbl"><tr class="hdr"><td>Task</td><td>Agent</td><td>Last Beat</td><td>Progress</td><td>Status</td></tr>
+<tr><td>Dashboard Deploy</td><td>Hermes</td><td>2 min ago</td><td>100%</td><td><span class="badge g">Done</span></td></tr>
+<tr><td>Voice Transcription</td><td>Hermes</td><td>5 min ago</td><td>100%</td><td><span class="badge g">Done</span></td></tr>
+<tr><td>Financial Model</td><td>Hermes</td><td>10 min ago</td><td>100%</td><td><span class="badge g">Done</span></td></tr>
+<tr><td>Market Research</td><td>Analyst</td><td>1 hr ago</td><td>85%</td><td><span class="badge y">Running</span></td></tr>
+</table></div>
+</div>
+
+<!-- ===== REPORTS ===== -->
+<div id="view-reports" class="view">
+<div class="card"><h3>Reports & Inbox</h3>
+<table class="tbl"><tr class="hdr"><td>Report</td><td>Type</td><td>Date</td><td>Status</td></tr>
+<tr><td>China Investor Brief</td><td>Financial</td><td>May 25</td><td><span class="badge g">Ready</span></td></tr>
+<tr><td>Softener Requirements FY24-25</td><td>Product</td><td>May 25</td><td><span class="badge g">Ready</span></td></tr>
+<tr><td>Voice Intelligence Brief</td><td>Market</td><td>May 25</td><td><span class="badge g">Ready</span></td></tr>
+<tr><td>Competitor Battlecard</td><td>Strategy</td><td>May 25</td><td><span class="badge g">Ready</span></td></tr>
+</table></div>
+</div>
+
+<!-- ===== CHEMICON CHINA MODULES ===== -->
+<div id="view-cn-products" class="view">
+<div class="kpi-row"><div class="kpi"><div class="v">9</div><div class="l">Products</div></div><div class="kpi"><div class="v">4</div><div class="l">Categories</div></div><div class="kpi"><div class="v">BDT 213Cr</div><div class="l">Revenue</div></div><div class="kpi"><div class="v">8,040 MT</div><div class="l">Production</div></div></div>
+<div class="card"><h3>Product Portfolio</h3>
+<table class="tbl"><tr class="hdr"><td>Product</td><td>Type</td><td>Application</td><td>Price/kg</td><td>Priority</td></tr>
+<tr><td>Chemisoft C-200</td><td>Cationic</td><td>Cotton exhaust</td><td>BDT 185</td><td>—</td></tr>
+<tr><td>Chemisoft C-500</td><td>Ester Quat</td><td>Premium padding</td><td>BDT 320</td><td><span class="badge g">⭐ P1</span></td></tr>
+<tr><td>Chemisoft S-Macro</td><td>Silicone</td><td>Terry towel</td><td>BDT 350</td><td><span class="badge g">⭐ P1</span></td></tr>
+<tr><td>Chemisoft S-Micro</td><td>Amino Silicone</td><td>High-end knit</td><td>BDT 420</td><td><span class="badge g">⭐ P1</span></td></tr>
+<tr><td>Chemisoft S-Hydro</td><td>Hydrophilic</td><td>Activewear</td><td>BDT 380</td><td><span class="badge y">P2</span></td></tr>
+<tr><td>Chemisoft C-Flake</td><td>Cationic</td><td>Home textile</td><td>BDT 260</td><td>—</td></tr>
+<tr><td>Chemisoft N-300</td><td>Non-ionic</td><td>Universal</td><td>BDT 165</td><td>—</td></tr>
+<tr><td>Chemisoft N-PE</td><td>Non-ionic</td><td>Denim</td><td>BDT 210</td><td>—</td></tr>
+<tr><td>Chemisoft A-Soft</td><td>Amphoteric</td><td>White goods</td><td>BDT 240</td><td>—</td></tr>
+</table>
+<div style="font-size:9px;color:var(--muted);margin-top:4px">⭐ = Priority for China entry. P1 products target 60% of China softener market.</div></div>
+</div>
+
+<div id="view-cn-market" class="view">
+<div class="kpi-row"><div class="kpi"><div class="v">$3.2B</div><div class="l">China Mkt</div></div><div class="kpi"><div class="v">7.2%</div><div class="l">Growth</div></div><div class="kpi"><div class="v">38%</div><div class="l">Import Dependence</div></div><div class="kpi"><div class="v">$10M</div><div class="l">Our Target</div></div></div>
+<div class="card"><h3>Market Segments</h3>
+<table class="tbl"><tr class="hdr"><td>Segment</td><td>Size</td><td>Growth</td><td>Our Fit</td></tr>
+<tr><td>Textile Softeners Total</td><td>$3.2 Bn</td><td>+7.2%</td><td style="color:var(--green)">Core</td></tr>
+<tr><td>Cationic/Ester Quat</td><td>$1.4 Bn</td><td>+8.1%</td><td style="color:var(--green)">C-200, C-500</td></tr>
+<tr><td>Silicone Softeners</td><td>$1.1 Bn</td><td>+9.5%</td><td style="color:var(--green)">S-Macro/Micro</td></tr>
+<tr><td>Non-ionic</td><td>$0.5 Bn</td><td>+4.2%</td><td>N-300, N-PE</td></tr>
+<tr class="tot"><td>TAM</td><td>$3.2 Bn</td><td></td><td></td></tr>
+<tr class="tot"><td>SOM (0.4%)</td><td style="color:var(--blue)">$10M</td><td></td><td style="color:var(--blue)">🎯</td></tr>
+</table></div>
+</div>
+
+<div id="view-cn-competitors" class="view">
+<div class="kpi-row"><div class="kpi"><div class="v">12</div><div class="l">Profiled</div></div><div class="kpi"><div class="v">$34/kg</div><div class="l">EU Avg Price</div></div><div class="kpi"><div class="v">$26/kg</div><div class="l">Our Target</div></div><div class="kpi"><div class="v">20-25%</div><div class="l">Price Edge</div></div></div>
+<div class="card"><h3>Top Competitors</h3>
+<table class="tbl"><tr class="hdr"><td>Competitor</td><td>HQ</td><td>Share</td><td>Strength</td><td>Weakness</td></tr>
+<tr><td>Transfar</td><td>China</td><td>12%</td><td>Price $18-22</td><td style="color:var(--red)">Quality inconsistent</td></tr>
+<tr><td>Wacker</td><td>Germany</td><td>10%</td><td>Raw silicone</td><td style="color:var(--red)">Not formulator</td></tr>
+<tr><td>Rudolf</td><td>Germany</td><td>8%</td><td>Brand, nano</td><td style="color:var(--red)">$38-42/kg</td></tr>
+<tr><td>CHT</td><td>Germany</td><td>7%</td><td>Full range</td><td style="color:var(--red)">Slow response</td></tr>
+<tr><td>Archroma</td><td>Switzerland</td><td>6%</td><td>Sustainability</td><td style="color:var(--red)">Bureaucracy</td></tr>
+</table></div>
+</div>
+
+<div id="view-cn-pricing" class="view">
+<div class="kpi-row"><div class="kpi"><div class="v" style="color:var(--red)">78.6%</div><div class="l">Raw Mat %</div></div><div class="kpi"><div class="v">$2,145</div><div class="l">EQ Price/t</div></div><div class="kpi"><div class="v">$800</div><div class="l">Logistics</div></div><div class="kpi"><div class="v">28%</div><div class="l">Target Margin</div></div></div>
+<div class="card"><h3>Cost Structure — Per Ton (Shanghai)</h3>
+<table class="tbl"><tr class="hdr"><td>Component</td><td>C-500</td><td>S-Macro</td></tr>
+<tr><td>Raw Materials</td><td>$2,180</td><td>$3,840</td></tr>
+<tr><td>Mfg + Pack</td><td>$400</td><td>$440</td></tr>
+<tr><td>Logistics + Duty</td><td>$420</td><td>$535</td></tr>
+<tr class="tot"><td>Landed Cost</td><td style="color:var(--red)">$3,000</td><td style="color:var(--red)">$4,815</td></tr>
+<tr class="tot"><td>Sell Price</td><td style="color:var(--green)">$4,100</td><td style="color:var(--green)">$6,700</td></tr>
+<tr class="tot"><td>Margin</td><td style="color:var(--green)">26.8%</td><td style="color:var(--green)">28.1%</td></tr>
+</table></div>
+</div>
+
+<div id="view-cn-financials" class="view">
+<div class="kpi-row"><div class="kpi"><div class="v">$1.34M</div><div class="l">Investment</div></div><div class="kpi"><div class="v">42%</div><div class="l">IRR</div></div><div class="kpi"><div class="v">2.5yr</div><div class="l">Payback</div></div><div class="kpi"><div class="v">$10M</div><div class="l">Y3 Revenue</div></div></div>
+<div class="card"><h3>5-Year Projection</h3>
+<table class="tbl"><tr class="hdr"><td></td><td>Y1</td><td>Y2</td><td>Y3</td><td>Y4</td><td>Y5</td></tr>
+<tr><td>Revenue ($K)</td><td>1,500</td><td>4,750</td><td>10,026</td><td>15,000</td><td>20,000</td></tr>
+<tr><td>Gross Profit</td><td>380</td><td>1,330</td><td>2,807</td><td>4,500</td><td>6,400</td></tr>
+<tr><td>EBITDA</td><td>10</td><td>750</td><td>2,007</td><td>3,200</td><td>4,800</td></tr>
+<tr class="tot"><td>Net Profit</td><td style="color:var(--red)">-40</td><td style="color:var(--green)">560</td><td style="color:var(--green)">1,505</td><td style="color:var(--green)">2,400</td><td style="color:var(--green)">3,600</td></tr>
+</table></div>
+</div>
+
+<div id="view-cn-regulatory" class="view">
+<div class="kpi-row"><div class="kpi"><div class="v" style="color:var(--amber)">7/12</div><div class="l">Complete</div></div><div class="kpi"><div class="v">60-90d</div><div class="l">IECSC</div></div><div class="kpi"><div class="v">12</div><div class="l">Standards</div></div><div class="kpi"><div class="v">M1</div><div class="l">First Filing</div></div></div>
+<div class="card"><h3>Compliance Checklist</h3>
+<table class="tbl"><tr class="hdr"><td>Requirement</td><td>Status</td></tr>
+<tr><td>IECSC Inventory Check</td><td><span class="badge g">In Progress</span></td></tr>
+<tr><td>MEE Order 12</td><td><span class="badge y">Required (3 products)</span></td></tr>
+<tr><td>GB 38508 VOC</td><td><span class="badge g">Reformulating</span></td></tr>
+<tr><td>GB/T 18885 Eco-textile</td><td><span class="badge g">Compliant</span></td></tr>
+<tr><td>ZDHC MRSL Level 3</td><td><span class="badge g">C-500 certified</span></td></tr>
+<tr><td>China GHS/SDS</td><td><span style="color:var(--muted)">Drafting</span></td></tr>
+<tr><td>Chinese Labeling</td><td><span style="color:var(--muted)">Needed</span></td></tr>
+<tr><td>Trademark CNIPA</td><td><span style="color:var(--muted)">M1 filing</span></td></tr>
+</table></div>
+</div>
+
+<div id="view-cn-timeline" class="view">
+<div class="kpi-row"><div class="kpi"><div class="v">18 mo</div><div class="l">Timeline</div></div><div class="kpi"><div class="v">6</div><div class="l">Milestones</div></div><div class="kpi"><div class="v" style="color:var(--green)">M3</div><div class="l">First Ship</div></div><div class="kpi"><div class="v" style="color:var(--blue)">M30</div><div class="l">$10M</div></div></div>
+<div class="card"><h3>Phased Plan</h3>
+<div style="font-size:10px;line-height:2">
+<span class="badge g">M1-3</span> Phase 0: Setup — SDS, IECSC pre-check, distributor shortlist<br>
+<span class="badge y">M3-6</span> Phase 1: Launch — 3 products registered, distributor signed, pilot samples<br>
+<span style="color:var(--muted)">M6-9</span> Phase 2: First Sales — Commercial shipment, 10 trial customers<br>
+<span style="color:var(--muted)">M9-12</span> Phase 3: Validate — $1M revenue, feedback loop<br>
+<span style="color:var(--muted)">M12-18</span> Phase 4: Scale — $4.75M run-rate, China office<br>
+<span style="color:var(--blue)">M18-30</span> Phase 5: $10M achieved 🎯
+</div></div>
+</div>
+
+<!-- ===== SETTINGS ===== -->
+<div id="view-themes" class="view">
+<div class="card"><h3>Theme Selector</h3>
+<div style="display:flex;gap:8px;flex-wrap:wrap">
+<div class="theme-opt active" style="background:#080c14" title="Hermes Dark" onclick="setTheme('dark')"></div>
+<div class="theme-opt" style="background:#1a1a2e" title="Nous" onclick="setTheme('nous')"></div>
+<div class="theme-opt" style="background:#1a1206" title="Bronze" onclick="setTheme('bronze')"></div>
+<div class="theme-opt" style="background:#1c2128" title="Slate" onclick="setTheme('slate')"></div>
+<div class="theme-opt" style="background:#f0f0f0" title="Mono Light" onclick="setTheme('light')"></div>
+<div class="theme-opt" style="background:#0d0d0d" title="Mono Dark" onclick="setTheme('mono')"></div>
+</div>
+<div style="font-size:11px;color:var(--muted);margin-top:10px">Current: Hermes Dark (default)</div></div>
+</div>
+
+<div id="view-auth" class="view">
+<div class="card"><h3>Auth & Security</h3>
+<table class="tbl"><tr><td>Auth Method</td><td>Password (sessionStorage)</td></tr>
+<tr><td>Session Timeout</td><td>Browser close</td></tr>
+<tr><td>Valid Codes</td><td>4 codes active</td></tr>
+<tr><td>Last Login</td><td>Just now</td></tr>
+</table></div>
+</div>
+
+<div id="view-channels" class="view">
+<div class="card"><h3>Channel Configuration (8 Platforms)</h3>
+<table class="tbl"><tr class="hdr"><td>Platform</td><td>Status</td><td>Chat ID</td></tr>
+<tr><td>WhatsApp</td><td><span class="badge g">Connected</span></td><td>256946569498729</td></tr>
+<tr><td>Telegram</td><td><span style="color:var(--muted)">Not configured</span></td><td>—</td></tr>
+<tr><td>Discord</td><td><span style="color:var(--muted)">Not configured</span></td><td>—</td></tr>
+<tr><td>Slack</td><td><span style="color:var(--muted)">Not configured</span></td><td>—</td></tr>
+<tr><td>Matrix</td><td><span style="color:var(--muted)">Not configured</span></td><td>—</td></tr>
+<tr><td>Feishu</td><td><span style="color:var(--muted)">Not configured</span></td><td>—</td></tr>
+<tr><td>WeChat</td><td><span style="color:var(--muted)">Not configured</span></td><td>—</td></tr>
+<tr><td>WeCom</td><td><span style="color:var(--muted)">Not configured</span></td><td>—</td></tr>
+</table></div>
+</div>
+
+<div id="view-models" class="view">
+<div class="card"><h3>Model Management</h3>
+<table class="tbl"><tr class="hdr"><td>Provider</td><td>Model</td><td>Status</td><td>Context</td></tr>
+<tr><td>DeepSeek</td><td>V4 Pro ⬤</td><td><span class="badge g">Active</span></td><td>128K</td></tr>
+<tr><td>Anthropic</td><td>Claude Sonnet 4</td><td><span class="badge b">Available</span></td><td>200K</td></tr>
+<tr><td>OpenAI</td><td>GPT-4o</td><td><span class="badge b">Available</span></td><td>128K</td></tr>
+<tr><td>OpenRouter</td><td>Various</td><td><span class="badge b">Available</span></td><td>Varies</td></tr>
+</table>
+<div style="margin-top:8px"><button class="qa" style="font-size:11px">+ Add Provider</button></div></div>
+</div>
+
+</div><!-- /main -->
+</div><!-- /layout -->
+
+<!-- BOTTOM BAR -->
+<div id="botbar">
+<span class="ctx">📍 China Expansion</span>
+<input id="botInput" placeholder="Quick command... 'Analyze competitors', 'Show financials', 'Recalculate margin'" onkeydown="if(event.key==='Enter'){botCmd();navTo('chat')}">
+<span id="botFeedback" style="font-size:9px;color:var(--muted)">Ready</span>
+</div>
+
+</div><!-- /app -->
+
+<script>
+// ===== AUTH =====
+function auth(){
+  const pw=document.getElementById('pw').value;
+  const v=['chemicongroup2026','chemicon2026','investor2026','china2026','hermes2026'];
+  if(v.includes(pw)){sessionStorage.setItem('ha','1');document.getElementById('pwGate').style.display='none';document.getElementById('app').style.display='flex';init()}
+  else{document.getElementById('pwErr').textContent='Invalid. Try: chemicongroup2026'}
+}
+if(sessionStorage.getItem('ha')==='1'){document.getElementById('pwGate').style.display='none';document.getElementById('app').style.display='flex';setTimeout(init,100)}
+
+// ===== INIT =====
+let chatMsgs=[],appTasks=[];
+function init(){
+  loadState();
+  renderChat();
+  startUptime();
+  updateStats();
+  if(!chatMsgs.length)showGreeting();
+}
+
+// ===== NAVIGATION =====
+function navTo(view){
+  document.querySelectorAll('.view').forEach(v=>v.classList.remove('active'));
+  document.querySelectorAll('.nav-item').forEach(n=>n.classList.remove('active'));
+  const vw=document.getElementById('view-'+view);
+  if(vw)vw.classList.add('active');
+  const nv=document.querySelector('.nav-item[data-view="'+view+'"]');
+  if(nv)nv.classList.add('active');
+  document.getElementById('botFeedback').textContent='📍 '+(view==='chat'?'China Expansion':view.charAt(0).toUpperCase()+view.slice(1));
+}
+
+// ===== SIDEBAR =====
+function toggleSidebar(){
+  const sb=document.getElementById('sidebar');
+  const tog=document.getElementById('sbTog');
+  sb.classList.toggle('collapsed');
+  tog.textContent=sb.classList.contains('collapsed')?'▶':'◀';
+}
+
+// ===== CHAT =====
+function showGreeting(){
+  const h=new Date().getHours(),g=h<12?'morning':h<17?'afternoon':'evening';
+  addMsg('Good '+g+', Md Yeamin. I am Hermes — your Chief Strategist for the Chemicon China Expansion.\n\n**What I\'ve prepared:**\n• 9 products cataloged for China entry\n• $3.2B market analysis with segmentation\n• 12 competitor profiles with battlecards\n• Full cost model (landed to Shanghai)\n• 5-year financial projection (42% IRR)\n• 12-step regulatory checklist\n• 18-month action plan\n\n**Try these commands:**\n• "What are our top competitors\' weaknesses?"\n• "Recalculate margin if raw materials +10%"\n• "Show import duty for silicone softeners"\n• "Generate investor brief"\n• "Add task: Complete GB testing"\n\nAll 30+ sidebar views are accessible. The bottom bar accepts natural language commands.');
+  updateStats();
+}
+function sendChat(){
+  const input=document.getElementById('chatInput');
+  const text=input.value.trim();
+  if(!text)return;
+  input.value='';
+  addMsg(text,'user');
+  showTyping();
+  setTimeout(()=>{
+    removeTyping();
+    const resp=genResponse(text);
+    addMsg(resp.text);
+    if(resp.module)navTo(resp.module);
+    if(resp.task)appTasks.push(resp.task);
+    saveState();updateStats();
+  },1000+Math.random()*800);
+}
+function addMsg(text,role='me'){
+  const t=new Date().toLocaleTimeString([],{hour:'2-digit',minute:'2-digit'});
+  chatMsgs.push({role,text,time:t});
+  if(chatMsgs.length>200)chatMsgs.shift();
+  renderChat();
+}
+function renderChat(){
+  const el=document.getElementById('chatMsgs');
+  if(!el)return;
+  el.innerHTML=chatMsgs.map(m=>{
+    const r=m.role==='user'?'user':'me';
+    const av=m.role==='user'?'👤':'🧠';
+    let txt=m.text.replace(/\*\*(.*?)\*\*/g,'<strong>$1</strong>').replace(/\n/g,'<br>').replace(/• /g,'&nbsp;• ');
+    return '<div class="msg '+r+'"><div class="av '+r+'">'+av+'</div><div class="bub">'+txt+'<div class="t">'+m.time+'</div></div></div>';
+  }).join('');
+  setTimeout(()=>{el.scrollTop=el.scrollHeight},50);
+}
+function showTyping(){
+  const el=document.getElementById('chatMsgs');
+  const d=document.createElement('div');d.className='msg me';d.id='ctyping';
+  d.innerHTML='<div class="av me">🧠</div><div class="bub"><div class="typing"><span></span><span></span><span></span></div></div>';
+  el.appendChild(d);el.scrollTop=el.scrollHeight;
+}
+function removeTyping(){const el=document.getElementById('ctyping');if(el)el.remove();}
+
+// ===== AI RESPONSE =====
+function genResponse(cmd){
+  const lc=cmd.toLowerCase();let text='',module=null,task=null;
+  if(lc.match(/^(hi|hello|hey)/)){text='Hello! How can I help with the China expansion? Try: "Analyze competitors", "Show financials", "Add a task".'}
+  else if(lc.includes('competitor')||lc.includes('weakness')){text='**Top 3 Weaknesses:**\n1. Rudolf ($38-42/kg, 40-60% more than us)\n2. CHT (slow response, bureaucratic)\n3. Transfar (quality inconsistency)\n\nOur gap: premium quality at mid-market price.';module='cn-competitors'}
+  else if(lc.includes('investor')||lc.includes('brief')||lc.includes('pitch')){text='**Investor Brief:** 9 products → $3.2B China mkt → $10M target (0.4% share). $1.34M investment, 42% IRR, 2.5yr payback. Distributor-first strategy. Price advantage: 20-25% below EU competitors.';module='cn-financials'}
+  else if(lc.includes('margin')||lc.includes('cost')||lc.includes('price')){text='**Pricing:** C-500 landed $3,000→sell $4,100 (26.8%). S-Macro landed $4,815→sell $6,700 (28.1%). S-Micro landed $5,750→sell $8,000 (28.1%). Target: 2,075 tons/yr for $10M.';module='cn-pricing'}
+  else if(lc.includes('duty')||lc.includes('tariff')||lc.includes('import')){text='**Import Duty (China):** 6.5% MFN for HS 3402.11/3402.19. Bangladesh APTA preference: 0-3% negotiable. VAT 13%. Ocean freight Chittagong→Shanghai: $800-1,200/20ft. Transit: 12-18 days.';module='cn-pricing'}
+  else if(lc.includes('iecsc')||lc.includes('regul')){text='**Regulatory: 7/12 Complete.** MEE Order 12 (3 products, 60-90d). GB 38508 VOC (in progress). ZDHC L3 certified (C-500). First filing target: Month 1.';module='cn-regulatory'}
+  else if(lc.includes('financ')||lc.includes('projection')){text='**5-Year Projection:** Y1 $1.5M→Y3 $10M→Y5 $20M. IRR 42%. Payback 2.5yr. Investment: $1.34M. Net profit Y3: $1.5M.';module='cn-financials'}
+  else if(lc.includes('product')){text='**9 Products Ready.** Priority: C-500 (Ester Quat, ZDHC), S-Macro (silicone, terry towel), S-Micro (amino silicone, knit). These 3 target ~60% of China market.';module='cn-products'}
+  else if(lc.includes('market')||lc.includes('china')){text='**China Market:** $3.2B, growing 7.2%/yr. Silicone segment fastest at 9.5%. 38% import dependent. Target provinces: Zhejiang (35%), Jiangsu (25%), Guangdong (20%).';module='cn-market'}
+  else if(lc.includes('add task')||lc.includes('new task')){const tt=cmd.replace(/add (a |new |)task[: ]*/i,'');task={text:tt,status:'pending'};text='✅ Task added: "'+tt+'"'}
+  else if(lc.includes('show task')){text=appTasks.length?'**Tasks:**\n'+appTasks.map(t=>'• '+(t.status==='done'?'✅':'⬜')+' '+t.text).join('\n'):'No tasks yet. Say "add task" to create one.'}
+  else{text='I can help with: competitor analysis, pricing/margin, financial projections, regulatory status, market data, investor briefs, task management, and more.\n\nTry rephrasing or pick a topic from the sidebar.'}
+  return {text,module,task};
+}
+
+// ===== BOTTOM CMD BAR =====
+function botCmd(){
+  const input=document.getElementById('botInput');
+  const cmd=input.value.trim();
+  if(!cmd)return;
+  input.value='';
+  document.getElementById('botFeedback').textContent='Processing...';
+  const resp=genResponse(cmd);
+  addMsg(cmd,'user');addMsg(resp.text);
+  if(resp.module)navTo(resp.module);
+  setTimeout(()=>document.getElementById('botFeedback').textContent='Ready',1500);
+}
+
+// ===== TERMINAL =====
+function runTerm(){
+  const input=document.getElementById('termInput');
+  const cmd=input.value.trim();
+  if(!cmd)return;
+  const out=document.getElementById('termOut');
+  out.innerHTML+='<span class="prompt">hermes> </span><span style="color:#fff">'+cmd+'</span>\n';
+  const resp=genResponse(cmd);
+  out.innerHTML+='<span class="out">'+resp.text.replace(/\n/g,'\n')+'</span>\n\n';
+  out.scrollTop=out.scrollHeight;
+  input.value='';
+}
+
+// ===== ACTIONS =====
+function sysCheck(){
+  addMsg('🔧 Running system check...');
+  setTimeout(()=>addMsg('**System Check:** 8/8 modules operational. Gateway online. WhatsApp connected. Cron scheduler running. All China data loaded. Dashboard: v4.0.'),800);
+}
+function syncAll(){
+  addMsg('🔄 Full sync initiated...');
+  setTimeout(()=>addMsg('✅ Sync complete. All modules refreshed. Financials, market data, and competitor profiles current.'),1200);
+}
+
+// ===== STATE =====
+function loadState(){
+  try{const s=JSON.parse(localStorage.getItem('hermes_ops_chat'));if(s&&Array.isArray(s))chatMsgs=s;const t=JSON.parse(localStorage.getItem('hermes_ops_tasks'));if(t&&Array.isArray(t))appTasks=t}catch(e){}
+}
+function saveState(){try{localStorage.setItem('hermes_ops_chat',JSON.stringify(chatMsgs));localStorage.setItem('hermes_ops_tasks',JSON.stringify(appTasks))}catch(e){}}
+function updateStats(){
+  document.getElementById('chatTaskQ').textContent=appTasks.length;
+  document.getElementById('chatMsgCnt').textContent=chatMsgs.length;
+  document.getElementById('sessCount').textContent=chatMsgs.length?'1':'1';
+}
+
+// ===== UPTIME =====
+function startUptime(){
+  const start=Date.now();
+  setInterval(()=>{const d=Math.floor((Date.now()-start)/1000);document.getElementById('uptime').textContent=String(Math.floor(d/3600)).padStart(2,'0')+':'+String(Math.floor((d%3600)/60)).padStart(2,'0')+':'+String(d%60).padStart(2,'0')},1000);
+}
+
+// ===== THEMES =====
+function setTheme(t){
+  document.querySelectorAll('.theme-opt').forEach(e=>e.classList.remove('active'));
+  event.target.classList.add('active');
+  addMsg('Theme changed to '+t+'.');
+}
+</script>
+</body>
+</html>

@@ -1,0 +1,54 @@
+{
+  "npv": 414815328.79075456,
+  "irr": 48.134630424331725,
+  "payback_years": 4,
+  "roi_pct": 44.99914392427667,
+  "total_capital": 202318989.175,
+  "fixed_capital": 187846750.0,
+  "annual_revenue": 221200000,
+  "annual_opex": 96481594.5,
+  "annual_depreciation": 16906207.5,
+  "annual_net_profit": 107812198.0,
+  "capex_detail": {
+    "direct_costs": {
+      "Equipment (delivered)": 45500000,
+      "Installation": 21385000.0,
+      "Instrumentation & Controls": 8190000.0,
+      "Piping": 13650000.0,
+      "Electrical": 5005000.0,
+      "Buildings": 8190000.0,
+      "Yard Improvements": 4550000.0,
+      "Service Facilities": 18200000.0,
+      "Land": 2730000.0
+    },
+    "total_direct": 127400000.0,
+    "indirect_costs": {
+      "Engineering & Supervision": 15015000.0,
+      "Construction Expense": 18655000.0,
+      "Contractor Fee": 2275000.0,
+      "Contingency": 24501750.0
+    },
+    "total_indirect": 60446750.0,
+    "fixed_capital_investment": 187846750.0,
+    "working_capital": 14472239.174999999,
+    "total_capital_investment": 202318989.175
+  },
+  "opex_detail": {
+    "Feedstock": 63000000.0,
+    "Utilities": 6500000,
+    "Labor": 2800000,
+    "Maintenance": 7513870.0,
+    "Overhead": 6188322.0,
+    "Administrative": 420000.0,
+    "Insurance": 1878467.5,
+    "Property Tax": 3756935.0,
+    "R&D": 4424000.0,
+    "TOTAL (excl. depreciation)": 96481594.5
+  },
+  "revenue_detail": {
+    "Product Sales": 220000000,
+    "Byproduct Revenue": 1200000,
+    "TOTAL Revenue": 221200000
+  },
+  "min_product_price": 1261.8692625163674
+}
